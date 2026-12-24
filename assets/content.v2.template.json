@@ -6,8 +6,15 @@
   ],
   "title": "主标题（≤34 字，数字反差优先）",
   "summary": "主摘要（70–98 字：核心冲突 + 悬念 + 读者收益，≤120 字）",
-  "alt_titles": ["备选标题一", "备选标题二", "备选标题三"],
-  "alt_summaries": ["备选摘要一", "备选摘要二"],
+  "alt_titles": [
+    "备选标题一",
+    "备选标题二",
+    "备选标题三"
+  ],
+  "alt_summaries": [
+    "备选摘要一",
+    "备选摘要二"
+  ],
   "theme": "tech",
   "auto_underline": true,
   "show_digest": true,
@@ -18,12 +25,58 @@
   "cover_square": "封面-公众号-1x1.jpg",
   "header_image": "封面-公众号-2.35x1.jpg",
   "blocks": [
-    {"type": "lead", "text": "开篇 3 行内给出反常识钩子与核心数字。"},
-    {"type": "h2", "num": "01", "en": "ROOT CAUSE", "title": "真正的问题出在哪"},
-    {"type": "p", "text": "正文段落支持 **加粗**、`行内代码` 与 ==高亮==。"},
-    {"type": "stats", "items": [{"value": "1.2%", "label": "直觉方案收益"}, {"value": "61×", "label": "真实优化倍数"}]},
-    {"type": "pitfall", "num": "1", "title": "踩坑标题", "body": "当时怎么撞上的。", "fix": "一句话怎么绕开。"},
-    {"type": "cta", "author": "宇哥", "text": "你卡在哪一步？评论区聊聊。"}
+    {
+      "type": "lead",
+      "text": "开篇 3 行内给出反常识钩子与核心数字。"
+    },
+    {
+      "type": "h2",
+      "num": "01",
+      "en": "ROOT CAUSE",
+      "title": "真正的问题出在哪"
+    },
+    {
+      "type": "p",
+      "text": "正文段落支持 **加粗**、`行内代码` 与 ==高亮==。"
+    },
+    {
+      "type": "stats",
+      "items": [
+        {
+          "value": "1.2%",
+          "label": "直觉方案收益"
+        },
+        {
+          "value": "61×",
+          "label": "真实优化倍数"
+        }
+      ]
+    },
+    {
+      "type": "pitfall",
+      "num": "1",
+      "title": "踩坑标题",
+      "body": "当时怎么撞上的。",
+      "fix": "一句话怎么绕开。"
+    },
+    {
+      "type": "product",
+      "sub": "推荐工具",
+      "title": "示例产品名",
+      "price": "¥199",
+      "tags": [
+        "标签A",
+        "标签B"
+      ],
+      "desc": "一句话说明推荐理由。"
+    },
+    {
+      "type": "cta",
+      "author": "宇哥",
+      "text": "你卡在哪一步？评论区聊聊。"
+    }
   ],
-  "sources": ["数据来源：本机实测 / 公开报道注明链接"]
+  "sources": [
+    "数据来源：本机实测 / 公开报道注明链接"
+  ]
 }

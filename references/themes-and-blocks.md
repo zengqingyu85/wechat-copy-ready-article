@@ -1,4 +1,4 @@
-# 主题与 21 种块类型字段手册（v2.0）
+# 主题与 23 种块类型字段手册（v2.0）
 
 `content.json` 顶层通用字段：
 - `title`（主标题）、`title_lines`（阅读版标题分行数组，可选）、`summary`（主摘要）
@@ -45,3 +45,31 @@
 - `{"type":"divider"}`
 - `{"type":"cta","author":"宇哥","bio":"专注 AI 工具实测与数码效率","text":"你也在用 AI 做视频吗？评论区聊聊你卡在哪一步——是配音对齐、字幕时间轴，还是莫名其妙的渲染等待。"}`
 - `{"type":"end"}`
+
+
+## 智能排版与新增能力（v2.2）
+
+构建时自动预处理（均可在顶层设 `false` 关闭）：
+- `fullwidth_punct`：中文正文半角标点转全角、直引号转弯引号；代码块、行内 `` `code` ``、URL、数字千分位/时间原样保留。
+- `auto_number_h2` + `auto_final_marker`：自动补齐 `01` 起章节号，末章自动用 `∞`（`tech` 用 `///`），可用 `final_marker` 自定义。
+- `smart_intro` / `show_digest` / `auto_toc`：自动提升导语、提炼缺失摘要、文首主题化导读卡、≥3 个章节自动插目录。
+- `auto_underline`：每段 1–3 个关键词自动加下划线。
+- `merge_signature`：多个 `cta` 合并、文末重复签名段自动去重。
+
+### 深 / 浅色代码块（等宽不折行）
+```json
+{"type":"code","theme":"dark","label":"terminal","text":"npm install\nnode build.js --out dist/"}
+{"type":"code","theme":"light","label":"config.json","text":"{ "name": "demo", "timeout": 3000 }"}
+```
+`white-space:pre` 原样保留所有空格、缩进、半角标点，长行在代码框内横向滚动，不撑破文章版面。
+
+### GIF 动图（带角标）
+```json
+{"type":"figure","src":"images/demo.gif","caption":"动图演示（预览确认动效）"}
+```
+`.gif` 不转 JPG，原图内嵌为 `data:image/gif`，图上方自动加「GIF 动图」角标；也可用 `"gif": true` 强制标识。
+
+### 产品 / 工具徽章卡（`product`，别名 `badge`）
+```json
+{"type":"product","sub":"本期推荐工具","title":"ChatCut 智能剪辑","price":"免费 / 订阅","tags":["AI 字幕","一键成片","多端同步"],"desc":"适合口播与短剧快速粗剪，实测 **字幕识别率** 表现稳定。"}
+```

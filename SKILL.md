@@ -1,18 +1,18 @@
 ---
 name: wechat-copy-ready-article
-description: 把素材、观点、文章草稿或科技热点做成可直接发微信公众号的成品（v2.0 全链路：三版式写作方法论 + 高级排版主题引擎 + 标题生成与摘要拟写 + 封面与数据配图生成 + 一键导出公众号编辑器/草稿箱）。只要用户提到“公众号文章 / 公众号排版 / 一键复制 / 复制到公众号不丢版式 / 公众号封面 / 标题摘要 / 写公众号文章 / 科技热点写公众号 / 三版式写作 / 改写发公众号 / 公众号草稿箱”，即使没点名工具，也使用本 skill。支持 A 单点拆解 / B 对比反差 / C 个人亲历三种写作版式，5 套高级内联样式主题，21 种排版组件（含代码块、踩坑卡、数据对比条、前后对比卡、表格、旁注、导读、CTA），纯正片矢量封面与图表生成，公众号草稿箱 API 直发。
+description: 把素材、观点、文章草稿或科技热点做成可直接发微信公众号的成品（v2.2 全链路：三版式写作方法论 + 高级排版主题引擎 + 标题生成与摘要拟写 + 封面与数据配图生成 + 一键导出公众号编辑器/草稿箱）。只要用户提到“公众号文章 / 公众号排版 / 一键复制 / 复制到公众号不丢版式 / 公众号封面 / 标题摘要 / 写公众号文章 / 科技热点写公众号 / 三版式写作 / 改写发公众号 / 公众号草稿箱”，即使没点名工具，也使用本 skill。支持 A 单点拆解 / B 对比反差 / C 个人亲历三种写作版式，5 套高级内联样式主题，23 种排版组件（含深浅代码块、GIF 动图角标、产品徽章、踩坑卡、数据对比条、前后对比卡、表格、旁注、导读、CTA），纯正片矢量封面与图表生成，公众号草稿箱 API 直发。
 license: 保留作者署名即可自由复用与修改
 compatibility: Python 3.10+（Pillow、numpy），Node.js 22+（仅剪贴板实测需要），Microsoft Edge 或 Google Chrome，中文字体（Noto Sans SC / Noto Serif SC / 微软雅黑）
 metadata:
-  display_name: 公众号全链路写作与排版引擎 v2.0（三版式写作 + 高级排版 + 一键导出）
-  version: 2.0.0
+  display_name: 公众号全链路写作与排版引擎 v2.2（智能排版 + 高级主题 + 一键导出）
+  version: 2.2.0
   upgraded_from: wechat-copy-ready-article 1.0.0 + tech-hotspot-dual-writing + gzh-design-skill
   agent_created: true
 ---
 
-# 公众号全链路写作与排版引擎 v2.0
+# 公众号全链路写作与排版引擎 v2.2
 
-本 skill 把三件事合成一条流水线：**写出好稿（三版式写作 + 标题摘要）→ 做出高级版式与配图（5 套主题 + 21 种组件 + 封面/图表生成）→ 一键导出到微信公众号（一键复制工作台 / 干净正文片段 / 官方 API 直发草稿箱）**。
+本 skill 把三件事合成一条流水线：**写出好稿（三版式写作 + 标题摘要）→ 做出高级版式与配图（5 套独立骨架主题 + 23 种组件 + 封面/图表生成）→ 一键导出到微信公众号（一键复制工作台 / 干净正文片段 / 官方 API 直发草稿箱）**。
 
 核心思路：**内容与版式分离**。正文唯一来源是一份 `content.json`；脚本把它渲染成多种交付物：
 
@@ -56,25 +56,25 @@ python <SKILL>/scripts/make_titles.py --check-title "候选主标题" --check-su
 - **摘要**：建议 **70–98 字**（硬上限 120 字），`主摘要 + 2 条备选摘要（alt_summaries）`。公式：`核心冲突/数字 + 反转或悬念 + 读完能得到什么`；不要照抄正文首句，不剧透所有答案。
 
 ### 第 4 步：选排版主题与组件（v2.0 核心）
-读 **`references/themes-and-blocks.md`** 获取全部主题的色值、适用场景和 21 种块类型的完整 JSON 字段。
+读 **`references/themes-and-blocks.md`** 获取全部主题的色值、适用场景和 23 种块类型的完整 JSON 字段。
 
 5 套内置主题（`content.json` 顶层写 `"theme": "tech"` 等，或 `"auto"` 自动按题材匹配）：
 
-| theme ID | 中文名 | 主色 | 最适合题材 |
+| theme ID | 中文名 | 版式语言（骨架级差异） | 最适合题材 |
 |---|---|---|---|
-| `paper` | 编辑部米色 | 墨黑 + 暖橙 `#FF5A2D` + 荧光金 | 深度观点、行业观察、方法论长文（默认） |
-| `tech` | 科技终端蓝 | 深海军蓝 `#07131F` + 青色 `#42E8E0` | AI 实测、代码踩坑、工具教程、跑分数据 |
-| `graphite` | 石墨极简风 | 石墨灰 `#52525B` 全灰阶 | 设计审美、科技评论、高端品牌观点 |
-| `red` | 正红评论风 | 正红 `#DC2626` 克制点睛 | 涨价/降价反转、行业博弈、力量感观点 |
-| `olive` | 橄榄手记风 | 墨黑 `#1E1F23` + 暖橙 `#ED7B2F` | 内刊复盘、踩坑手记、SOP 清单 |
+| `paper` | 编辑部米色（杂志特稿风） | 居中 `— CHAPTER 01 —` + 上下细双线衬线标题、居中深褐大引号引文卡、双线框划重点 | 深度观点、行业观察、方法论长文（默认） |
+| `tech` | 科技终端蓝（极客终端风） | `$ 01 ·` 命令行黑底标题（带 `[ EN ]`）、Mac 红黄绿圆点代码窗、`$ cat digest.md` 深色导读、`/* QUOTE */` | AI 实测、代码踩坑、工具教程、跑分数据 |
+| `graphite` | 石墨极简风（瑞士直角风） | `5px` 粗黑顶横线 + `SEC.01 / EN`、全直角无圆角卡片、`■` 子标题、`[ ]` 方框划重点、`ABSTRACT` 裸排版导读 | 设计审美、科技评论、高端品牌观点 |
+| `red` | 正红评论风（报刊红评风） | 红底白字方块编号 + 双红线衬线标题、2px 红框引文卡、红底白字标签划重点、粗红竖条导读 | 涨价/降价反转、行业博弈、力量感观点 |
+| `olive` | 橄榄手记风（手账便签风） | 异形圆角胶囊编号 + 橄榄绿虚线分隔、黄底便签划重点（★ 顶条）、虚线便签导读、`☐` 勾选步骤清单 | 内刊复盘、踩坑手记、SOP 清单 |
 
-块类型共 **21 种**（原有 9 种完全向后兼容）：
-`lead` 导语、`p` 正文、`h2` 小节标题（自动配 `num`/`en`）、`quote` 深色引用卡、`key` 划重点卡、`bullets` 圆点列表、`steps` 编号步骤卡、`figure` 图片+图注（`style`: `art`/`shot`/`poster`）、`end` 全文完，
-**以及新增 12 种**：`h3` 药丸子标题、`toc` 精选导读、`code` 深色代码块（保留缩进、不塞普通段落）、`note` 旁注/泼冷水框（`tone`: `info`/`warn`/`cool`）、`pitfall` 踩坑卡（`title`/`body`/`fix`）、`stats` 核心数据横排条（2–4 格）、`compare` 优化前后对比卡（`before`/`after`）、`table` 数据表格（`headers`/`rows`）、`cta` 文末互动签名卡、`divider` 分隔点。
+块类型共 **23 种**（原有 9 种完全向后兼容）：
+`lead` 导语、`p` 正文、`h2` 小节标题（自动配 `num`/`en`）、`quote` 深色引用卡、`key` 划重点卡、`bullets` 圆点列表、`steps` 编号步骤卡、`figure` 图片+图注（`style`: `art`/`shot`/`poster`；`.gif` 自动原图内嵌保动并带「GIF 动图」角标）、`end` 全文完，
+**以及进阶扩展 14 种**：`h3` 药丸子标题、`toc` 精选导读、`code` 深/浅色代码块（`theme: dark/light`，等宽 `white-space:pre` 不折行、保留缩进且不受全角标点转换影响）、`note` 旁注/泼冷水框（`tone`: `info`/`warn`/`cool`）、`pitfall` 踩坑卡（`title`/`body`/`fix`）、`stats` 核心数据横排条（2–4 格）、`compare` 优化前后对比卡（`before`/`after`）、`table` 数据表格（`headers`/`rows`）、`cta` 文末互动签名卡、`divider` 分隔点，另有 `product`（产品/工具徽章卡：名称、价格、标签 chips、简介）。
 
 行内标记（正文/阅读版/复制版三端通用）：
 - `**加粗**`（主色加粗）、`==高亮==`（主题荧光底）、`++下划线++` 或 `<u>下划线</u>`、`` `行内代码` ``（等宽胶囊底色）。
-- `auto_underline` 默认开启：会自动给正文段里的关键短语和核心数字单位加主题色下划线（吸收自 `gzh-design-skill` 的层级标记理念），让纯文字段也有呼吸焦点。
+- `auto_underline` 默认开启：每段主动挑选 1–3 个关键词/核心数字加主题色下划线（优先加粗短语与数字单位，普通段落也有兜底关键词提取），设 `"auto_underline": false` 可关闭。
 
 ### 第 5 步：封面图与正文配图制作（纯矢量，数字零幻觉）
 **为什么不用 AI 生图做数据图/封面数字？** AI 生图里的中文和数字极易出错（`156%` 画成 `158%`），而你的文章靠真实数字取胜。本 skill 用 Pillow 2x 超采样矢量绘制，文字永远锐利、数字永远准确；需要真实场景/人物背景图时，可在封面 `spec` 里用背景素材（或用外部生图工具只出无字背景，再用脚本叠字）。
@@ -83,7 +83,12 @@ python <SKILL>/scripts/make_titles.py --check-title "候选主标题" --check-su
 ```bash
 python <SKILL>/scripts/make_visuals.py covers --spec covers_v2.json --out .
 ```
-4 种封面模板（`template`）：`contrast`（左大数字标题 + 右数据面板，最百搭）、`data`（顶部大数字横排卡片）、`split`（上下双色分栏）、`minimal`（极简大字留白）。配色 `palette`: `tech` / `paper` / `red` / `graphite` / `olive`。
+4 种封面模板（`template`），构图骨架各不相同：
+- `contrast`：左大数字标题（`hero` + `headline`）+ 右侧数据面板（`stats` 带进度条装饰），最百搭；
+- `data`：米白杂志底 + 顶部三格 KPI 卡矩阵（末格黑底反白）+ 右上角 `stamp` 红章 + 衬线大标题；
+- `split`：上方高饱和撞色横带（`accent_band` 可指定颜色，带斜切条纹装饰）大标题 + 下方深色副题区；
+- `minimal`：瑞士留白报纸风——细线内框、`01 / 栏目` 编号、大字标题 + 橙色局部高亮 + 底部英文/金句点缀。
+配色 `palette`: `tech` / `paper` / `red` / `graphite` / `olive`。所有封面标题支持用 `{关键词}` 做局部高亮变色（例如 `"headline": "好的排版是{克制}出来的"`），主标题里用 `\n` 手动换行效果更好。
 
 正文配图 6 种图表（宽 1080px）：
 ```bash
@@ -98,6 +103,15 @@ python <SKILL>/scripts/make_visuals.py figure --kind bar --spec fig.json --out i
 
 正文内配图频率：约每 600–900 字一张图，全文 3–8 张原创图表最佳；真实截图/新闻原图用 `figure` + `style: "shot"` 并写明出处。
 
+### 第 5.5 步：智能排版与中文标点自动化（`scripts/preprocess.py`，构建时自动执行）
+构建器在渲染前自动运行以下智能排版管线（均可用 `content.json` 顶层开关关闭）：
+- **智能导语与摘要兜底**（`smart_intro` 默认开）：前几个块里没有 `lead` 时自动把首个实质段落提升为导语样式；未写 `summary` 时自动从首段提炼 ≤108 字摘要；`show_digest` 默认在文首渲染主题化导读卡（`digest_label` 改标签名）。
+- **自动目录**（`auto_toc` 默认开）：全文 ≥3 个 `h2` 且没有 `toc` 块时，自动在导语后插入目录卡。
+- **章节自动编号与末章符号**（`auto_number_h2` 默认开）：缺 `num` 自动补 `01 / 02...`，最后一章默认改成 `∞`（`tech` 主题为 `///`）；不想要末章替换设 `"auto_final_marker": false`。
+- **每段 1–3 个关键词下划线**（`auto_underline` 默认开）。
+- **中文全角标点**（`fullwidth_punct` 默认开）：正文/标题/摘要里的半角 `, ; : ? ! ( )` 自动转全角，成对英文双引号转弯引号；**代码块内文本、`code` 内的行内代码、URL、小数/千分位（`1,000` / `12:30`）原样保留**。
+- **作者签名去重合并**（`merge_signature` 默认开）：多个 `cta` 自动合并成一个卡片（合并 `author`/`bio`），删除重复的「文 / XXX」签名段落，避免文末署名重复出现。
+
 ### 第 6 步：构建与合规校验
 ```bash
 python <SKILL>/scripts/wechat_builder.py --content content.json --out . [--theme tech]
@@ -105,9 +119,9 @@ python <SKILL>/scripts/wechat_builder.py --content content.json --out . [--theme
 自动执行确定性校验 `validate_fragment`（不通过直接报错退出）：
 - 禁用：`<style>`、`<script>`、`<div>`、`class`/`id`、`position`、`transform`、`var(--`、`linear-gradient`（含 radial）、`display:flex/grid`、`float`、`@media`、`@keyframes`、事件属性等；
 - 所有 `<p>`/`<section>`/`<table>` 等标签必须带内联 `style`；
-- 所有 `<img>` 必须 `src="data:image/..."` 且数量与源图一致；
+- 所有本地图片必须 `src="data:image/..."` 内嵌（GIF 原图 `data:image/gif` 保留动帧，普通图 JPEG），远程图床 `https://` 保留原链接；
 - 中文文本必须用 `<span leaf="">` 包裹（防粘贴后样式丢失）；
-- 内嵌图片统一压到宽 ≤1080 的 progressive JPEG（质量 84）并另存到 `_work/wechat-images/` 作手动上传兜底。
+- 普通内嵌图片统一压到宽 ≤1080 的 progressive JPEG（质量 84），GIF 保留原图字节不转 JPEG（微信粘贴 GIF 建议预览确认动效，若被微信转静态可在后台手动重传 `_work/wechat-images/` 里的 `.gif`）。
 
 ### 第 7 步：验收（交付前必做）
 1. **剪贴板实测**（Node ≥ 22 + Edge/Chrome，必须全过）：
@@ -142,12 +156,12 @@ python <SKILL>/scripts/publish_draft.py --content content.json --dir .
 
 ## 文件说明
 - `scripts/wechat_builder.py`：主构建器（主题渲染、块组件、图片压缩内嵌、Markdown/阅读版/一键复制版生成、合规校验）。
-- `scripts/themes.py`：5 套主题色板与 21 种块的微信内联样式渲染器（`<span leaf>` 包裹、自动下划线）。
+- `scripts/themes.py`：5 套主题色板与 23 种块的微信内联样式渲染器（`<span leaf>` 包裹、自动下划线）。
 - `scripts/make_titles.py`：三版式标题公式生成、打分与字数红线校验、摘要评分。
 - `scripts/make_visuals.py`：4 模板×3 尺寸封面生成 + 6 种正文数据图表生成（Pillow 2x 超采样）。
 - `scripts/publish_draft.py`：微信官方草稿箱 API 一键发布（封面上传、正文图床转存、draft/add）。
 - `scripts/test_clipboard.js`：CDP 无头浏览器真实剪贴板验收测试。
 - `references/three-style-writing.md`：A/B/C 三版式完整写作结构、语言规则与自检清单。
-- `references/themes-and-blocks.md`：5 套主题与 21 种块类型的字段手册和 JSON 示例。
+- `references/themes-and-blocks.md`：5 套主题与 23 种块类型的字段手册和 JSON 示例。
 - `references/compliance.md`：科技爆文信源三分法、数字冲突、平衡表达与免责声明模板。
 - `references/editorial-playbook.md` / `wechat-paste-rules.md`：原深度改写手册与微信粘贴规则详解（保留）。

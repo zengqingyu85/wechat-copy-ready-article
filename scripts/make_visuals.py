@@ -157,6 +157,36 @@ def rrect(draw, box, r, fill, outline=None, width=1):
                            outline=hex_rgb(outline) if isinstance(outline, str) else outline, width=width)
 
 
+def draw_rich_line(draw, x, y, text: str, f, base_color, hi_color, hi_bg=None):
+    parts = re.split(r"(\{[^}]+\})", str(text))
+    cx = x
+    for part in parts:
+        if not part:
+            continue
+        is_hl = part.startswith("{") and part.endswith("}")
+        seg = part[1:-1] if is_hl else part
+        w_seg = tw(seg, f)
+        if is_hl and hi_bg:
+            rrect(draw, [cx - 6, y - 4, cx + w_seg + 10, y + f.size / S + 6], 8, hi_bg)
+            draw_text(draw, (cx + 2, y), seg, f, bg_color_for_hi(hi_bg))
+        else:
+            draw_text(draw, (cx, y), seg, f, hi_color if is_hl else base_color)
+        cx += w_seg
+    return cx
+
+
+def bg_color_for_hi(hex_c):
+    r, g, b = hex_rgb(hex_c)
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    return "#FFFFFF" if lum < 145 else "#07131F"
+
+
+def wrap_rich(text: str, f, max_w: float) -> list[str]:
+    """Wrap preserving {highlight} tags."""
+    plain = str(text).replace("{", "").replace("}", "")
+    return wrap_lines(plain, f, max_w)
+
+
 def fit_font_size(text: str, max_w: float, start: int, minimum: int = 28, kind: str = "sans"):
     size = start
     while size > minimum:
@@ -183,12 +213,16 @@ def save_canvas(im: Image.Image, path: Path, fmt="PNG"):
 # ===========================================================================
 def make_cover_one(spec: dict, w: int, h: int, out_path: Path) -> Image.Image:
     pal = PALETTES.get(spec.get("palette", "tech"), PALETTES["tech"])
-    template = spec.get("template", "contrast")  # contrast | data | split | minimal
-    bg_hex = spec.get("bg_color", pal["bg"])
-    dark_text = bg_hex.lower() in ("#f7f1e4", "#f3f8fa", "#fef2f2", "#f4f4f5", "#ffffff")
-    ink = spec.get("ink_color") or ("#12202E" if dark_text else pal["ink"])
-    body = spec.get("body_color") or ("#3D5366" if dark_text else pal["body"])
-    panel = "#E6F2F5" if dark_text else pal["panel"]
+    template = spec.get("template", "contrast")
+    bg_hex = spec.get("bg_color") or (pal["light_bg"] if spec.get("light_bg") else pal["bg"])
+    is_light = hex_rgb(bg_hex) and (0.299 * hex_rgb(bg_hex)[0] + 0.587 * hex_rgb(bg_hex)[1] + 0.114 * hex_rgb(bg_hex)[2] > 180)
+    ink = spec.get("ink_color") or (pal["light_ink"] if is_light else pal["ink"])
+    body = spec.get("body_color") or (pal["light_body"] if is_light else pal["body"])
+    muted = "#6E8494" if is_light else pal["muted"]
+    panel = "#E3F2F5" if is_light else pal["panel"]
+    line_c = "#CFE2EA" if is_light else pal["line"]
+    acc = "#0E9AA8" if (is_light and pal["accent"] == "#42E8E0") else pal["accent"]
+    acc2 = pal["accent2"]
 
     im = Image.new("RGB", (w * S, h * S), hex_rgb(bg_hex))
     draw = ScaledDraw(ImageDraw.Draw(im))
@@ -196,122 +230,220 @@ def make_cover_one(spec: dict, w: int, h: int, out_path: Path) -> Image.Image:
     badge = spec.get("badge", "")
     hero = spec.get("hero", "")
     headline = spec.get("headline") or spec.get("title") or ""
-    hl_line = spec.get("headline_hl") or ""
     sub = spec.get("sub", "")
     footer = spec.get("footer", "")
     stats = spec.get("stats", [])
     is_wide = w / h > 1.8
-    is_square = 0.95 <= w / h <= 1.05
     mx = int(w * (0.055 if is_wide else 0.08))
 
-    # subtle grid for tech feel
-    grid_c = hex_rgb(pal["line"] if not dark_text else "#DCE8EE")
-    for gx in range(0, w * S, 90 * S):
-        draw.line([(gx / S, 0), (gx / S, h)], fill=grid_c, width=1)
-    for gy in range(0, h * S, 90 * S):
-        draw.line([(0, gy / S), (w, gy / S)], fill=grid_c, width=1)
-    # redraw solid bg to mute grid, leaving border strip accent
-    rrect(draw, [0, 0, w * S, 14 * S], 0, pal["accent"])
-
-    def draw_kicker(x, y, maxw):
-        f_k = F(24 if is_wide else 26)
-        txt = kicker
-        if badge:
-            txt += "  ·  " + badge
-        draw_text(draw, (x, y), txt, f_k, pal["accent"] if not dark_text else "#0E7C86", tracking=3)
-        return y + 46
+    def draw_kicker(x, y):
+        fk = F(22 if is_wide else 24)
+        txt = kicker + ("  ·  " + badge if badge else "")
+        # draw small colored square tag + kicker text
+        draw.rectangle([x, y + 6, x + 10, y + 24], fill=hex_rgb(acc))
+        draw_text(draw, (x + 20, y), txt, fk, acc, tracking=2)
+        return y + 44
 
     if template == "contrast":
-        left_w = int(w * (0.54 if is_wide else 0.84))
-        y = draw_kicker(mx, int(h * (0.10 if is_wide else 0.08)), left_w)
+        rrect(draw, [0, 0, w, h], 0, bg_hex)
+        draw.rectangle([0, 0, w, 10], fill=hex_rgb(acc))
+        left_w = int(w * (0.53 if is_wide else 0.86))
+        y = draw_kicker(mx, int(h * (0.09 if is_wide else 0.07)))
         if hero:
-            hf_size, hf = fit_font_size(hero, left_w, int(h * (0.24 if is_wide else 0.14)), 38, "sans")
-            draw_text(draw, (mx - 4, y), hero, hf, pal["accent"] if not dark_text else "#0E7C86")
-            y += int(hf_size * 1.25) + 12
-        h_size = int(h * (0.10 if is_wide else 0.064))
-        hl_lines = (headline.split("\n") if isinstance(headline, str) else list(headline))
-        for ln in hl_lines:
-            fs, hf = fit_font_size(ln, left_w, h_size, 26)
-            draw_text(draw, (mx, y), ln, hf, ink)
-            y += int(fs * 1.38)
-        if hl_line:
-            fs, hf = fit_font_size(hl_line, left_w - 20, h_size, 26)
-            bw_txt = tw(hl_line, hf)
-            rrect(draw, [mx, y, mx + bw_txt + 28, y + fs + 20], 10, pal["accent"])
-            draw_text(draw, (mx + 14, y + 6), hl_line, hf, bg_hex if not dark_text else "#FFFFFF")
-            y += int(fs * 1.45)
-        if sub and y < h * 0.82:
-            sf = F(24 if is_wide else 26)
+            fs, hf = fit_font_size(hero.replace("{", "").replace("}", ""), left_w, int(h * (0.20 if is_wide else 0.13)), 36)
+            draw_rich_line(draw, mx, y, hero, hf, acc, acc2)
+            y += int(fs * 1.22) + 14
+        hs = int(h * (0.092 if is_wide else 0.06))
+        for ln in headline.split("\n"):
+            plain_ln = ln.replace("{", "").replace("}", "")
+            fs, hf = fit_font_size(plain_ln, left_w, hs, 24)
+            draw_rich_line(draw, mx, y, ln, hf, ink, acc2)
+            y += int(fs * 1.34)
+        if sub:
+            sf = F(22 if is_wide else 25)
             for ln in wrap_lines(sub, sf, left_w)[:2]:
-                draw_text(draw, (mx, y + 6), ln, sf, body)
+                draw_text(draw, (mx, y + 8), ln, sf, body)
                 y += 38
         if is_wide:
-            px0, px1 = int(w * 0.62), int(w * 0.95)
-            py0, py1 = int(h * 0.12), int(h * 0.86)
+            px0, px1 = int(w * 0.61), int(w * 0.95)
+            py0, py1 = int(h * 0.11), int(h * 0.86)
         else:
             px0, px1 = mx, w - mx
-            py0 = min(max(int(y + 28), int(h * 0.50)), int(h * 0.58))
+            py0 = min(max(y + 28, int(h * 0.52)), int(h * 0.58))
             py1 = int(h * 0.88)
-        if py1 - py0 > 110:
-            rrect(draw, [px0, py0, px1, py1], 24, panel)
-            items = stats[:3] if stats else [(spec.get("stat1", "55 分钟"), spec.get("stat1_label", "原流程耗时")), (spec.get("stat2", "54.6 秒"), spec.get("stat2_label", "优化之后"))]
-            n = len(items)
-            cell_h = (py1 - py0 - 24) / n
-            for i, item in enumerate(items):
-                val, lab = item[0], item[1]
-                yy = py0 + 16 + i * cell_h
-                if i > 0:
-                    draw.line([(px0 + 24, yy - 4), (px1 - 24, yy - 4)], fill=hex_rgb(pal["line"] if not dark_text else "#C8DCE4"), width=2)
-                _, vf = fit_font_size(str(val), px1 - px0 - 48, int(min(44, cell_h * 0.38)), 20)
-                draw_text(draw, (px0 + 26, yy), val, vf, (pal["accent2"] if not dark_text else pal["accent"]) if i == n - 1 else ink)
-                draw_text(draw, (px0 + 28, yy + vf.size / S + 4), lab, F(19), body)
+        rrect(draw, [px0, py0, px1, py1], 24, panel)
+        items = stats[:3] if stats else [("1989 ms", "截图"), ("19 ms", "直读")]
+        n = len(items)
+        ch = (py1 - py0 - 24) / n
+        for i, item in enumerate(items):
+            val, lab = item[0], item[1]
+            yy = py0 + 20 + i * ch
+            _, vf = fit_font_size(str(val), px1 - px0 - 48, int(min(44, ch * 0.40)), 20)
+            vh = vf.size / S
+            draw_text(draw, (px0 + 28, yy), val, vf, acc2 if i == n - 1 else ink)
+            draw_text(draw, (px0 + 28, yy + vh + 8), lab, F(20), body)
+            bar_w = (px1 - px0 - 56)
+            fill_ratio = [0.95, 0.62, 0.28][min(i, 2)]
+            by = yy + ch - 26
+            rrect(draw, [px0 + 28, by, px0 + 28 + bar_w, by + 9], 4, line_c)
+            rrect(draw, [px0 + 28, by, px0 + 28 + bar_w * fill_ratio, by + 9], 4, acc)
+
     elif template == "data":
-        y = draw_kicker(mx, int(h * 0.08), w - 2 * mx)
-        cards_h = int(h * 0.36 if is_wide else h * 0.30)
-        cy = y + 16
-        n = max(1, len(stats[:3])) if stats else 2
-        cw = (w - 2 * mx - (n - 1) * 28) / n
-        for i, it in enumerate((stats[:3] if stats else [("55 min", "优化前"), ("54.6 s", "优化后")])):
-            x0 = mx + i * (cw + 28)
-            hl = (i == n - 1)
-            rrect(draw, [x0, cy, x0 + cw, cy + cards_h], 26, pal["accent"] if hl else panel)
-            vf = F(int(cards_h * (0.42 if is_wide else 0.36)))
+        bg2 = "#FAF6EE" if not is_light else bg_hex
+        im.paste(hex_rgb(bg2), (0, 0, w * S, h * S))
+        acc_d = "#E85D2F"
+        draw.rectangle([0, 0, w, 12], fill=hex_rgb(acc_d))
+        ink_d = "#191919"
+        body_d = "#57534E"
+        y = int(h * 0.07)
+        draw.rectangle([mx, y + 6, mx + 10, y + 26], fill=hex_rgb(acc_d))
+        draw_text(draw, (mx + 20, y), kicker + ("  ·  " + badge if badge else ""), F(22 if is_wide else 24), "#8F4F1A", tracking=2)
+        if is_wide and spec.get("stamp", "独家拆解"):
+            stamp = spec.get("stamp", "独家拆解")
+            st_f = F(24)
+            sw = tw(stamp, st_f) + 28
+            draw.rounded_rectangle([w - mx - sw, y, w - mx, y + 46], radius=8, outline=hex_rgb(acc_d), width=3)
+            draw_text(draw, (w - mx - sw + 14, y + 5), stamp, st_f, acc_d)
+        stats_norm = stats[:3] if stats else [("55m", "原耗时"), ("54.6s", "优化后")]
+        n = len(stats_norm)
+        cy = y + 66
+        ch = int(h * (0.34 if is_wide else 0.27))
+        gap = 24
+        cw = (w - 2 * mx - (n - 1) * gap) / n
+        for i, it in enumerate(stats_norm):
+            x0 = mx + i * (cw + gap)
             v_str = it[0] if isinstance(it, (list, tuple)) else it.get("value", "")
             l_str = it[1] if isinstance(it, (list, tuple)) else it.get("label", "")
-            draw_text(draw, (x0 + 28, cy + cards_h * 0.20), v_str, vf, bg_hex if hl and not dark_text else (pal["accent"] if not hl else ink))
-            draw_text(draw, (x0 + 30, cy + cards_h * 0.68), l_str, F(24), bg_hex if hl and not dark_text else body)
-        yy = cy + cards_h + int(h * 0.06)
-        fs, hf = fit_font_size(headline, w - 2 * mx, int(h * 0.11), 26)
-        draw_text(draw, (mx, yy), headline, hf, ink)
+            hl = (i == n - 1)
+            draw.rounded_rectangle([x0, cy, x0 + cw, cy + ch], radius=18, fill=hex_rgb("#171614") if hl else hex_rgb("#FFFFFF"), outline=hex_rgb("#E5DAC6"), width=2)
+            draw.rectangle([x0 + 28, cy + 22, x0 + 88, cy + 28], fill=hex_rgb(acc_d if not hl else "#FFCD48"))
+            _, vf = fit_font_size(str(v_str), cw - 56, int(ch * 0.40), 32)
+            draw_text(draw, (x0 + 28, cy + 40), v_str, vf, "#FFCD48" if hl else ink_d)
+            draw_text(draw, (x0 + 28, cy + ch - 52), l_str, F(22), "#E8DFCE" if hl else body_d)
+        plain_h = headline.replace("{", "").replace("}", "")
+        max_hw = w - 2 * mx
+        fs, _ = fit_font_size(plain_h, max_hw, int(h * (0.11 if is_wide else 0.072)), 26, "serif")
+        h_lines = [plain_h]
+        if not is_wide or tw(plain_h, F(fs, "serif")) > max_hw:
+            while fs > 28 and tw(plain_h, F(fs, "serif")) > max_hw:
+                fs -= 2
+            h_lines = wrap_lines(plain_h, F(fs, "serif"), max_hw)[:2]
+        yy = cy + ch + int(h * (0.075 if is_wide else 0.09))
+        for hl_line in h_lines:
+            cx = mx
+            # map highlight spans onto wrapped plain line by matching positions
+            cursor = 0
+            raw_parts = re.split(r"(\{[^}]+\})", headline)
+            # simpler: walk characters of plain_h tracking highlight state, slice for hl_line
+            flags = []
+            for part in raw_parts:
+                is_hl = part.startswith("{")
+                seg = part[1:-1] if is_hl else part
+                flags.extend([is_hl] * len(seg))
+            start_idx = plain_h.find(hl_line) if len(h_lines) > 1 else 0
+            if start_idx < 0:
+                start_idx = 0
+            for off, ch_c in enumerate(hl_line):
+                is_hl = flags[start_idx + off] if start_idx + off < len(flags) else False
+                draw_text(draw, (cx, yy), ch_c, F(fs, "serif"), acc_d if is_hl else ink_d)
+                cx += tw(ch_c, F(fs, "serif"))
+            yy += int(fs * 1.3)
         if sub:
-            draw_text(draw, (mx, yy + fs + 20), sub, F(24 if is_wide else 26), body)
-    elif template == "split":
-        band_h = int(h * 0.44)
-        rrect(draw, [0, band_h, w * S, h * S], 0, panel if not dark_text else "#EAF3F6")
-        y = draw_kicker(mx, int(h * 0.09), w - 2 * mx)
-        _, hf = fit_font_size(headline, w - 2 * mx, int(h * (0.12 if is_wide else 0.085)), 30)
-        draw_text(draw, (mx, y + 10), headline, hf, ink)
-        if sub:
-            draw_text(draw, (mx, band_h + 50), sub, F(28 if is_wide else 32), body)
-        if hero:
-            yb = band_h + (int(h * 0.20) if not is_wide else int(h * 0.16))
-            _, bf = fit_font_size(hero, w - 2 * mx, int(h * (0.22 if is_wide else 0.14)), 48)
-            draw_text(draw, (mx, yb), hero, bf, pal["accent"] if not dark_text else "#0E7C86")
-    else:  # minimal
-        y = draw_kicker(mx, int(h * 0.16), w - 2 * mx)
-        _, hf = fit_font_size(headline, w - 2 * mx, int(h * (0.13 if is_wide else 0.09)), 32)
-        lines = headline.split("\n")
-        for ln in lines:
-            draw_text(draw, (mx, y + 20), ln, hf, ink)
-            y += int(hf.size / S * 1.3)
-        draw.rectangle([mx, int(y + 14), mx + 90, int(y + 20)], fill=hex_rgb(pal["accent"]))
-        if sub:
-            draw_text(draw, (mx, y + 44), sub, F(28), body)
-        if hero:
-            draw_text(draw, (mx, int(h * 0.68)), hero, F(int(h * 0.13)), pal["accent"])
+            sf = F(24 if is_wide else 27)
+            sy = yy + 12
+            for ln in wrap_lines(sub, sf, max_hw)[:2]:
+                draw_text(draw, (mx, sy), ln, sf, body_d)
+                sy += 42
+        if not is_wide and footer:
+            draw_text(draw, (mx, h - 58), footer, F(20), body_d)
 
-    if footer:
-        draw_text(draw, (mx, h - 54 if is_wide else h - 62), footer, F(20), pal["muted"] if not dark_text else "#6B7F8C", tracking=1)
+    elif template == "split":
+        accent_band = spec.get("accent_band") or acc
+        if pal["accent"] == "#42E8E0" and spec.get("accent_band") is None:
+            accent_band = "#42E8E0"
+        rrect(draw, [0, 0, w, h], 0, bg_hex)
+        band_h = int(h * (0.56 if hero else 0.52))
+        draw.rectangle([0, 0, w, band_h], fill=hex_rgb(accent_band))
+        for k in range(3):
+            x_off = int(w * 0.87) + k * 46
+            pts = [(x_off, 0), (x_off + 26, 0), (x_off - 110, band_h), (x_off - 136, band_h)]
+            draw.line(pts, fill=hex_rgb(bg_hex), width=3)
+        on_accent = bg_color_for_hi(accent_band)
+        fk = F(22 if is_wide else 26)
+        txt = kicker + ("  |  " + badge if badge else "")
+        draw_text(draw, (mx, int(h * 0.075)), txt, fk, on_accent, tracking=3)
+        _, vf = fit_font_size(hero.replace("{", "").replace("}", ""), w * 0.80, int(min(76, h * 0.115)), 30) if hero else (28, F(28))
+        vh = vf.size / S if hero else 0
+        hero_top = (band_h - vh - int(h * 0.035)) if hero else (band_h - int(h * 0.04))
+        y_head = int(h * (0.155 if is_wide else 0.135))
+        avail_h = max(60, hero_top - y_head - 14)
+        h_lines = headline.split("\n")[:2]
+        plain_head = "\n".join(h_lines)
+        fs, hf = fit_font_size(plain_head, w * 0.78, int(h * (0.125 if is_wide else 0.085)), 26)
+        while (len(h_lines) * fs * 1.2 > avail_h or any(tw(l, hf) > w * 0.80 for l in h_lines)) and fs > 24:
+            fs -= 2
+            hf = F(fs)
+        yy = y_head + max(0, int((avail_h - len(h_lines) * fs * 1.2) * 0.35))
+        for raw_ln in h_lines:
+            draw_rich_line(draw, mx, yy, raw_ln, hf, on_accent, "#E8552D" if on_accent == "#FFFFFF" else "#FFFFFF")
+            yy += int(fs * 1.2)
+        if hero:
+            draw_rich_line(draw, mx, band_h - vh - int(h * 0.035), hero, vf, on_accent, "#FFFFFF" if on_accent != "#FFFFFF" else "#FFE14D")
+        yb = band_h + int(h * 0.08)
+        if sub:
+            sf = F(26 if is_wide else 30)
+            for ln in wrap_lines(sub, sf, w - 2 * mx - 40)[:2]:
+                draw_text(draw, (mx, yb), ln, sf, pal["ink"])
+                yb += int(sf.size / S * 1.4)
+        if stats and is_wide:
+            for i, item in enumerate(stats[:3]):
+                xx = mx + i * int(w * 0.24)
+                draw_text(draw, (xx, int(h * 0.80)), str(item[0]), F(30), acc)
+                draw_text(draw, (xx, int(h * 0.88)), str(item[1]), F(18), muted)
+
+    else:
+        bg_m = spec.get("bg_color") or "#F6F5F1"
+        im.paste(hex_rgb(bg_m), (0, 0, w * S, h * S))
+        ink_m = "#141414"
+        acc_m = "#E8552D" if pal["accent"] in ("#42E8E0", "#C9FF4E", "#FFCD48") else acc
+        inset = int(min(w, h) * 0.055)
+        draw.rounded_rectangle([inset, inset, w - inset, h - inset], radius=4, outline=hex_rgb("#D4D2CC"), width=2)
+        pad = inset + int(min(w, h) * 0.045)
+        draw_text(draw, (pad, inset + int(min(w, h) * 0.035)), f"01 / {kicker}", F(22 if is_wide else 24), "#6E6C68", tracking=3)
+        if badge:
+            bf = F(20)
+            bw_t = tw(badge, bf)
+            draw_text(draw, (w - pad - bw_t, inset + int(min(w, h) * 0.035)), badge, bf, "#6E6C68")
+        y = int(h * (0.22 if is_wide else 0.25))
+        lines = headline.split("\n")[:3]
+        hs = int(h * (0.115 if is_wide else 0.085))
+        for ln in lines:
+            plain_ln = ln.replace("{", "").replace("}", "")
+            fs, hf = fit_font_size(plain_ln, w - 2 * pad, hs, 26)
+            parts = re.split(r"(\{[^}]+\})", ln)
+            cx = pad
+            for part in parts:
+                if not part:
+                    continue
+                hl = part.startswith("{")
+                seg = part[1:-1] if hl else part
+                draw_text(draw, (cx, y), seg, hf, acc_m if hl else ink_m)
+                cx += tw(seg, hf)
+            y += int(fs * 1.24)
+        draw.rectangle([pad, y + 8, pad + 110, y + 16], fill=hex_rgb(acc_m))
+        if sub:
+            sf = F(24 if is_wide else 26)
+            yy = y + 36
+            for ln in wrap_lines(sub, sf, w - 2 * pad - 40)[:2]:
+                draw_text(draw, (pad, yy), ln, sf, "#4A4946")
+                yy += 40
+        if hero:
+            _, vf = fit_font_size(hero.replace("{", "").replace("}", ""), w - 2 * pad, int(min(80, h * 0.10)), 24, "serif")
+            draw_text(draw, (pad, h - inset - vf.size / S - 78), hero, vf, acc_m)
+        draw_text(draw, (pad, h - inset - 48), footer or "EDITORIAL MINIMAL", F(19), "#8A8884", tracking=2)
+
+    if footer and template != "minimal":
+        draw_text(draw, (mx, h - 48 if is_wide else h - 58), footer, F(19), muted, tracking=1)
     return save_canvas(im, out_path, "JPG" if out_path.suffix.lower() in (".jpg", ".jpeg") else "PNG")
 
 
@@ -377,14 +509,15 @@ def make_figure(kind: str, spec: dict, out_path: Path, palette: str = "tech") ->
             draw_text(draw, (56, yy + 6), r.get("label", ""), F(24), ink)
             val = float(r.get("value", 0))
             bw = max(12, bar_max * val / max_v)
-            color = r.get("color") or (pal["accent"] if r.get("highlight") else (pal["light_card"] if light else pal["panel"]))
+            bar_acc = spec.get("accent") or ("#0E9AA8" if light and pal["accent"] in ("#42E8E0", "#E4E4E7", "#FFCD48") else pal["accent"])
+            color = r.get("color") or (bar_acc if r.get("highlight") else (pal["light_card"] if light else pal["panel"]))
             if not r.get("highlight"):
                 color = "#B8CED6" if light else pal["panel2"]
             rrect(draw, [300, yy, 300 + bar_max, yy + 46], 12, "#E4EDF0" if light else pal["panel"])
             rrect(draw, [300, yy, 300 + bw, yy + 46], 12, color)
             vtext = r.get("display") or f"{r['value']:g}{unit}"
             draw_text(draw, (312 + bw + 10 if bw < bar_max - 80 else 300 + bw - tw(vtext, F(24)) - 14, yy + 6),
-                      vtext, F(24), pal["accent"] if r.get("highlight") else ink)
+                      vtext, F(24), ("#FFFFFF" if (bw >= bar_max - 80 and color not in ("#E4EDF0", "#B8CED6")) else (bar_acc if r.get("highlight") else ink)))
         note = spec.get("note", "")
         if note:
             draw_text(draw, (56, h - 56), note, F(20), pal["light_body"] if light else pal["muted"])

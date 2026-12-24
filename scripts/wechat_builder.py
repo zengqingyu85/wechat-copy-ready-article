@@ -34,6 +34,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preprocess import preprocess_content
 from themes import (THEMES, resolve_theme, recommend_theme, render_fragment_wx,
                     render_block_wx, plain_text as plain_alt, esc as t_esc, SANS, SERIF, MONO)
 
@@ -113,7 +114,7 @@ def measure_images(content: dict, base_dir: Path) -> dict:
     dims = {}
     for b in figure_blocks(content):
         src = b["src"]
-        if src in dims:
+        if src in dims or re.match(r"^https?://", src, re.I):
             continue
         p = base_dir / src
         if not p.exists():
@@ -121,6 +122,10 @@ def measure_images(content: dict, base_dir: Path) -> dict:
         with Image.open(p) as im:
             dims[src] = im.size
     return dims
+
+
+def is_gif_src(src: str) -> bool:
+    return str(src).lower().split("?")[0].endswith(".gif")
 
 
 def compress_image(path: Path) -> bytes:
@@ -149,18 +154,28 @@ def build_embedded_images(content: dict, base_dir: Path, work_dir: Path) -> tupl
         src = b["src"]
         if src in uris:
             continue
+        if re.match(r"^https?://", src, re.I):
+            names[src] = src
+            continue
         stem = Path(src).stem or "image"
-        name = f"{stem}.jpg"
+        gif_mode = is_gif_src(src) or b.get("gif")
+        ext = "gif" if gif_mode else "jpg"
+        name = f"{stem}.{ext}"
         k = 2
         while name.lower() in used:
-            name = f"{stem}-{k}.jpg"
+            name = f"{stem}-{k}.{ext}"
             k += 1
         used.add(name.lower())
-        data = compress_image(base_dir / src)
+        if gif_mode:
+            data = (base_dir / src).read_bytes()
+            ext_uri = "data:image/gif;base64,"
+        else:
+            data = compress_image(base_dir / src)
+            ext_uri = "data:image/jpeg;base64,"
         blobs[src] = data
         names[src] = name
         (work_dir / name).write_bytes(data)
-        uris[src] = "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+        uris[src] = ext_uri + base64.b64encode(data).decode("ascii")
     return uris, blobs, names
 
 
@@ -184,9 +199,9 @@ def validate_fragment(fragment: str, img_count: int) -> dict:
     if problems:
         raise SystemExit("WeChat fragment contains forbidden tokens: " + repr(problems))
     n = len(re.findall(r"<img\b", fragment))
-    if n != img_count:
-        raise SystemExit(f"expected {img_count} images, found {n}")
-    bad = [m[:80] for m in re.findall(r'<img[^>]+src="([^"]*)"', fragment) if not m.startswith("data:image/")]
+    if n < img_count:
+        raise SystemExit(f"expected at least {img_count} images, found {n}")
+    bad = [m[:80] for m in re.findall(r'<img[^>]+src="([^"]*)"', fragment) if not (m.startswith("data:image/") or m.startswith("https://"))]
     if bad:
         raise SystemExit("non-embedded image src: " + repr(bad))
     naked = re.findall(r"<(?:p|section|img|h3|blockquote|table|tr|td)\b(?![^>]*\bstyle=)[^>]*>", fragment)
@@ -452,18 +467,20 @@ def build_paste_page(content: dict, base_dir: Path, out_dir: Path) -> tuple[str,
     work_dir = out_dir / "_work" / "wechat-images"
     uris, blobs, names = build_embedded_images(content, base_dir, work_dir)
     theme = content.get("_resolved_theme") or get_theme_for(content)[0]
-    fragment = render_fragment(content, lambda src: uris[src], dims, theme)
-    vinfo = validate_fragment(fragment, len(uris))
+    fragment = render_fragment(content, lambda src: uris.get(src, src), dims, theme)
+    n_embedded = len(re.findall(r'src="data:image/', fragment))
+    vinfo = validate_fragment(fragment, n_embedded)
+    stats_img_count = len(re.findall(r"<img\b", fragment))
     page = PAGE_HEAD
     page = page.replace("__TITLE__", esc(content.get("title", "")))
     page = page.replace("__SUMMARY__", esc(content.get("summary", "")))
-    page = page.replace("__IMG_COUNT__", str(len(uris)))
+    page = page.replace("__IMG_COUNT__", str(stats_img_count))
     page = page.replace("__COVERS__", covers_html(content, base_dir, out_dir))
     footer_note = content.get("footer_note") or (content.get("author", "") + " · 公众号图文发布").strip(" ·")
     page = page.replace("__FOOTER_NOTE__", esc(footer_note))
     page = page.replace("__FRAGMENT__", fragment)  # last: fragment text must never be re-scanned for placeholders
     stats = {
-        "images": len(uris),
+        "images": stats_img_count,
         "raw_kb": round(sum(len(v) for v in blobs.values()) / 1024),
         "fragment_chars": len(fragment),
         "image_files": names, "validation": vinfo, "theme": theme["id"], "theme_name": theme["name"],
@@ -496,7 +513,8 @@ def render_md_block(b: dict) -> str:
         return "\n".join(f"{i}. {md_inline(x)}" for i, x in enumerate(b.get("items", []), 1))
     if kind == "figure":
         alt = b.get("alt") or plain_alt(b.get("caption", ""))
-        out = f"![{alt}]({b['src']})"
+        prefix = "[GIF] " if is_gif_src(b["src"]) else ""
+        out = f"![{prefix}{alt}]({b['src']})"
         if b.get("caption"):
             out += f"\n\n*▲ {b['caption']}*"
         return out
@@ -524,6 +542,10 @@ def render_md_block(b: dict) -> str:
         return "\n".join(f"{i}. {x}" for i, x in enumerate(b.get("items", []), 1))
     if kind == "cta":
         return (f"我是 {b['author']}。\n\n" if b.get("author") else "") + (b.get("text") or b.get("question") or "") + "\n\n点赞 · 在看 · 转发"
+    if kind in ("product", "badge"):
+        tags = b.get("tags") or []
+        tag_str = "  ".join(f"`{x}`" for x in tags) if isinstance(tags, list) else str(tags)
+        return f"**{b.get('sub') or '产品推荐'}｜{b.get('title') or b.get('name', '')} {b.get('price', '')}**\n\n{tag_str}\n\n{b.get('desc') or b.get('text', '')}"
     if kind == "divider":
         return "---"
     if kind == "end":
@@ -663,7 +685,9 @@ def render_reading_block(b: dict) -> str:
     if kind == "code":
         lines = b.get("lines") or str(b.get("text", "")).split("\n")
         code_txt = html_lib.escape("\n".join(lines))
-        return f'<pre style="background:#171614;color:#f5f5f4;padding:16px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.7;"><code>{code_txt}</code></pre>'
+        if b.get("theme") == "light" or b.get("tone") == "light":
+            return f'<pre style="background:#F5F6F8;color:#1F2937;border:1px solid #E5E7EB;padding:16px;border-radius:10px;overflow-x:auto;white-space:pre;font-size:13px;line-height:1.75;"><code>{code_txt}</code></pre>'
+        return f'<pre style="background:#171614;color:#f5f5f4;padding:16px;border-radius:10px;overflow-x:auto;white-space:pre;font-size:13px;line-height:1.75;"><code>{code_txt}</code></pre>'
     if kind == "note":
         return f'<aside class="key"><span class="key-label">{esc(b.get("label", "提示"))}</span><p>{esc(b["text"])}</p></aside>'
     if kind == "pitfall":
@@ -683,6 +707,10 @@ def render_reading_block(b: dict) -> str:
                 f'<div style="padding:18px;background:#171614;color:#ffcd48;border-radius:12px;text-align:center;"><div>{esc(af.get("title",""))}</div><div style="font-size:26px;font-weight:800;">{esc(af.get("value",""))}</div><div>{esc(af.get("text",""))}</div></div></div>')
     if kind == "toc":
         return '<ol class="steps">' + "".join(f'<li>{esc(x)}</li>' for x in b.get("items", [])) + '</ol>'
+    if kind in ("product", "badge"):
+        tags = b.get("tags") or []
+        chips = "".join(f'<span style="display:inline-block;background:#f7f1e4;padding:2px 8px;margin:4px 6px 0 0;border-radius:4px;font-size:12px;">{esc(str(x))}</span>' for x in (tags if isinstance(tags, list) else [tags]))
+        return f'<aside class="key"><span class="key-label">{esc(b.get("sub") or "产品推荐")}</span><p style="font-size:18px;font-weight:800;">{esc(b.get("title") or b.get("name", ""))} <span style="color:#d8431b;">{esc(str(b.get("price", "")))}</span></p><p>{chips}</p><p>{esc(b.get("desc") or b.get("text", ""))}</p></aside>'
     if kind == "divider":
         return '<div class="endmark"><span>· · ·</span></div>'
     if kind == "cta":
@@ -870,6 +898,7 @@ def build_all(content_path: Path, out_dir: Path | None = None, theme_override: s
     base_dir = content_path.parent
     content = json.loads(content_path.read_text(encoding="utf-8-sig"))
     theme, theme_reason = get_theme_for(content, theme_override)
+    preprocess_content(content, theme)
     content["_resolved_theme"] = theme
     out = (out_dir or base_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -881,7 +910,7 @@ def build_all(content_path: Path, out_dir: Path | None = None, theme_override: s
     stats["page_kb"] = round(paste_path.stat().st_size / 1024)
 
     # clean fragment for API publish / third-party editors (span leaf preserved)
-    clean_frag = render_fragment(content, lambda src: build_embedded_images(content, base_dir, out / "_work" / "wechat-images")[0][src],
+    clean_frag = render_fragment(content, lambda src: build_embedded_images(content, base_dir, out / "_work" / "wechat-images")[0].get(src, src),
                                  measure_images(content, base_dir), theme)
     (out / "_work").mkdir(exist_ok=True)
     (out / "_work" / "wx-fragment.html").write_text(clean_frag, encoding="utf-8")

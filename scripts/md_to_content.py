@@ -55,13 +55,19 @@ def convert(md_text: str, theme: str = "auto", author: str = "") -> dict:
             i += 1
             continue
         if ln.startswith("```"):
+            info = ln[3:].strip().lower()
             code = []
             i += 1
             while i < len(lines) and not lines[i].strip().startswith("```"):
                 code.append(lines[i])
                 i += 1
             i += 1
-            blocks.append({"type": "code", "text": "\n".join(code)})
+            cb = {"type": "code", "text": "\n".join(code)}
+            if info in ("light", "light-code"):
+                cb["theme"] = "light"
+            elif info in ("dark", "dark-code"):
+                cb["theme"] = "dark"
+            blocks.append(cb)
             continue
         if ln.startswith("!["):
             m = re.match(r"!\[(.*?)\]\((.*?)\)", ln)

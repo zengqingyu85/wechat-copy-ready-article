@@ -1,5 +1,5 @@
 {
-  "_readme": "v2.0 封面 spec：template=contrast/data/split/minimal；palette=tech/paper/red/graphite/olive；size 由脚本自动出 2000x851、1080x1080、1080x1440 三种",
+  "_readme": "v2.2 封面 spec：template=contrast/data/split/minimal（四种独立构图）；palette=tech/paper/red/graphite/olive；headline/hero 支持 {关键词} 局部高亮与 \\n 手动换行；自动出 2000x851、1080x1080、1080x1440 三种",
   "template": "contrast",
   "palette": "tech",
   "kicker": "栏目名",
@@ -9,8 +9,27 @@
   "headline_hl": "",
   "sub": "一行截图调用吃掉 99% 时间，改完提速 61 倍",
   "footer": "实测复盘 · 原创图表",
-  "stats": [["1.9 ms", "画画面"], ["1989 ms", "截图"], ["19 ms", "画布直读"]],
-  "wide": {"file": "封面-公众号-2.35x1.jpg"},
-  "square": {"file": "封面-公众号-1x1.jpg"},
-  "tall": {"file": "封面-竖版-3x4.jpg"}
+  "stats": [
+    [
+      "1.9 ms",
+      "画画面"
+    ],
+    [
+      "1989 ms",
+      "截图"
+    ],
+    [
+      "19 ms",
+      "画布直读"
+    ]
+  ],
+  "wide": {
+    "file": "封面-公众号-2.35x1.jpg"
+  },
+  "square": {
+    "file": "封面-公众号-1x1.jpg"
+  },
+  "tall": {
+    "file": "封面-竖版-3x4.jpg"
+  }
 }
