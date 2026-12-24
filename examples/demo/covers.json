@@ -1,0 +1,36 @@
+{
+  "covers": [
+    {
+      "file": "封面-公众号-2.35x1.jpg",
+      "size": [2000, 851],
+      "theme": "dark",
+      "kicker": "学习说明书",
+      "kicker_en": "LEARN TO TEACH",
+      "hero": "90%",
+      "headline": ["读过的书 {90%} 都忘了？"],
+      "sub": "不是记性差，是方法不对",
+      "quote_pre": "费曼学习法只有一句话",
+      "quote": {"en": "“Teach it”", "cn": "讲给外行听"},
+      "footer": "LEARNING NOTES  /  9 张图读懂学习金字塔",
+      "badges": [
+        {"big": "5%", "text": "只听讲 · 一周后", "x": 0.715, "y": 0.70, "color": "ivory"},
+        {"big": "90%", "text": "讲给别人 · 留存", "x": 0.80, "y": 0.16, "color": "gold"}
+      ]
+    },
+    {
+      "file": "封面-公众号-1x1.jpg",
+      "size": [1080, 1080],
+      "theme": "dark",
+      "kicker": "学习说明书",
+      "kicker_en": "LEARN TO TEACH",
+      "hero": "90%",
+      "headline": ["读过的书", "{90%} 都忘了？"],
+      "sub": "不是记性差，是方法不对",
+      "quote": {"en": "“Teach it”", "cn": "讲给外行听"},
+      "footer": "LEARNING NOTES  /  9 张图读懂学习金字塔",
+      "badges": [
+        {"big": "5%", "text": "只听讲 · 一周后", "x": 0.60, "y": 0.80, "color": "ivory"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "_readme": [
+    "复制本文件为 <项目>/content.json 后逐项替换。",
+    "字段：title, title_lines(阅读版标题分行), summary, alt_titles[], alt_summaries[], kicker, author, original_author, original_title, date,",
+    "meta[[名称, 值], ...], cover_wide, cover_square, header_image, header_image_alt, share_line, footer_note,",
+    "blocks[], sources_title, sources[]。",
+    "blocks 类型：lead / p / h2 / quote / key / bullets / steps / figure / end。",
+    "figure.src 是相对 content.json 所在目录的本地图片路径，必须真实存在；没有图片时请删除 figure 块。",
+    "行内：**加粗**、==高亮==；quote 中的 **文字** 渲染为金色。"
+  ],
+  "title": "把主标题写在这里（不超过 34 字）",
+  "title_lines": ["阅读版第一行标题", "第二行标题"],
+  "summary": "摘要 70–90 字：这篇讲什么 + 读完得到什么，不超过 120 字。",
+  "alt_titles": [
+    "备选标题一（不同角度，≤34 字）",
+    "备选标题二（更稳妥的信息型）"
+  ],
+  "alt_summaries": [
+    "备选摘要一。",
+    "备选摘要二。"
+  ],
+  "kicker": "栏目名 · 本文类型",
+  "author": "你的公众号名称",
+  "original_author": "原文作者或资料来源",
+  "original_title": "原文标题",
+  "date": "2026-12",
+  "meta": [["文章来源", "原文标题 / 作者"], ["适合人群", "谁会读这篇文章"], ["阅读时长", "约 8 分钟"]],
+  "cover_wide": "封面-公众号-2.35x1.jpg",
+  "cover_square": "封面-公众号-1x1.jpg",
+  "header_image": "封面-公众号-2.35x1.jpg",
+  "header_image_alt": "头图替代文字",
+  "share_line": "点赞 · 在看 · 转发",
+  "footer_note": "你的公众号名称 · 公众号图文发布",
+  "blocks": [
+    {"type": "lead", "text": "导语：用一到两句话给出冲突或反常识结论，可用 **加粗** 强调关键词。"},
+    {"type": "p", "text": "正文段落。行内可用 **加粗** 和 ==荧光笔高亮==。每段 2–4 行，手机上不要超过一屏。"},
+    {"type": "figure", "src": "images/your-figure-1.png", "style": "art", "caption": "原创信息图：1080 宽的矢量排版图 + 一句图注（建议 ≤40 字）"},
+    {"type": "h2", "num": "01", "title": "小节标题"},
+    {"type": "p", "text": "展开这一节的论点与证据。"},
+    {"type": "bullets", "items": ["要点一：**关键词** + 一句话解释。", "要点二。", "要点三。"]},
+    {"type": "key", "label": "划重点", "text": "**一句话结论。** 用 ==高亮== 或加粗标出最想让读者记住的部分。"},
+    {"type": "figure", "src": "images/your-shot.png", "style": "shot", "caption": "截图 / 推文：原宽 <700 时建议用 shot 风格，86% 宽居中"},
+    {"type": "h2", "num": "02", "title": "第二个小节标题"},
+    {"type": "steps", "items": ["第一步：**动作** + 说明。", "第二步。", "第三步。"]},
+    {"type": "quote", "text": "引用或金句第一行，\n第二行，**重点句标金**。", "source": "—— 出处 / 说话人"},
+    {"type": "h2", "num": "03", "title": "第三个小节标题（落到行动）"},
+    {"type": "p", "text": "把观点翻译成读者今天就能做的动作。"},
+    {"type": "figure", "src": "images/your-poster.png", "style": "poster", "caption": "金句海报：1080×1440，居中 78% 宽"},
+    {"type": "end"}
+  ],
+  "sources_title": "参考资料与说明",
+  "sources": [
+    "资料来源一：作者 / 机构 / 标题 / 日期。",
+    "资料来源二（如为编译或改写，注明原文链接与译者）。",
+    "免责声明：本文为观点解读，不构成任何专业建议。"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "_readme": [
+    "复制为 covers.json，与 content.json 放在同一项目目录。",
+    "size 默认：2.35:1 -> 2000x851；1:1 -> 1080x1080；3:4 -> 1080x1440。也可显式写 size:[w,h]。",
+    "theme: dark（深蓝极光程序化底图，浅色字）| cream（米色纸感+色块，深色字）。",
+    "bg: 可选，本地背景图路径（相对本 JSON）。有 bg 时忽略程序化底图，自动裁切 + 按 scrim 加遮罩。",
+    "headline 1–2 行，{...} 为高亮（dark 金色发光 / cream 橙色）。",
+    "badges 坐标 x,y 为画布比例（0..1，左上角定位）。color: gold | cyan | ivory。"
+  ],
+  "covers": [
+    {
+      "file": "封面-公众号-2.35x1.jpg",
+      "size": [2000, 851],
+      "theme": "dark",
+      "bg": null,
+      "bg_anchor": [0.5, 0.5],
+      "scrim": "left",
+      "kicker": "栏目名",
+      "kicker_en": "ENGLISH TAG",
+      "hero": "2027",
+      "headline": ["主标题问句，{高亮关键词}？"],
+      "sub": "一句副题，补全信息",
+      "quote_pre": "引语前的一句说明",
+      "quote": {"en": "“Quote in English”", "cn": "中文翻译"},
+      "footer": "ORIGINAL AUTHOR  /  SOURCE NOTE",
+      "badges": [
+        {"big": "90%", "text": "标签说明", "x": 0.78, "y": 0.18, "color": "gold"}
+      ]
+    },
+    {
+      "file": "封面-公众号-1x1.jpg",
+      "size": [1080, 1080],
+      "theme": "dark",
+      "kicker": "栏目名",
+      "kicker_en": "ENGLISH TAG",
+      "hero": "2027",
+      "headline": ["表面冲突，", "{关键数字} 在哪？"],
+      "sub": "一句副题",
+      "quote": {"en": "“Quote”", "cn": "中文翻译"},
+      "footer": "ORIGINAL AUTHOR  /  SOURCE NOTE",
+      "badges": [
+        {"big": "5%", "text": "标签说明", "x": 0.60, "y": 0.80, "color": "ivory"}
+      ]
+    },
+    {
+      "file": "封面-竖版-3x4.jpg",
+      "ratio": "3:4",
+      "theme": "cream",
+      "kicker": "栏目名",
+      "hero": "01",
+      "headline": ["竖版封面示例", "{米色主题}"],
+      "sub": "适合小红书 / 视频号竖版",
+      "footer": "YOUR BRAND"
+    }
+  ]
+}
